@@ -32,6 +32,18 @@
         </div>
       {% endif %}
 
+      {% if media.item.media_type == MediaTypes.SEASON.value %}
+        <div class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/80 px-2 py-1 text-xs font-medium text-white shadow-md">
+          {% if media.is_final_season %}
+            {% trans "Final season" %}
+          {% else %}
+            {% blocktrans trimmed with season_number=media.item.season_number %}
+              Season {{ season_number }}
+            {% endblocktrans %}
+          {% endif %}
+        </div>
+      {% endif %}
+
       <div class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 hover-tap:opacity-100{% if user.clickable_media_cards %} pointer-coarse:hidden{% endif %}">
         <a href="{{ media.item|media_url }}" class="absolute inset-0 z-0"></a>
 
@@ -69,7 +81,7 @@
     <div class="p-3">
       <a href="{{ media.item|media_url }}"
          class="line-clamp-1 text-center text-sm font-semibold text-white transition duration-300 {% if home_status == Status.PLANNING.value %}hover:text-sky-400{% else %}hover:text-indigo-400{% endif %}"
-         title="{{ media }}">{{ media }}</a>
+         title="{{ media }}">{{ media.item.title }}</a>
     </div>
 
     {% if home_status == Status.PLANNING.value %}

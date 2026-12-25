@@ -442,3 +442,35 @@ class HomeViewTests(TestCase):
         self.assertIn("media_list", response.context)
         self.assertEqual(len(response.context["media_list"]["items"]), 2)
         self.assertEqual(response.context["media_list"]["total"], 16)
+
+    def test_home_view_season_pill(self):
+        """Test the pill shows the season number, or that it is the final one."""
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "Final season", count=1)
+        self.assertNotContains(response, "Season 1")
+        self.assertContains(response, ">Test TV Show</a>")
+        self.assertNotContains(response, ">Test TV Show S1</a>")
+
+        Item.objects.create(
+            media_id="1668",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.SEASON.value,
+            title="Test TV Show",
+            image="http://example.com/image.jpg",
+            season_number=2,
+        )
+
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "Season 1", count=1)
+        self.assertNotContains(response, "Final season")
+
+    def test_home_view_season_pill_specials_not_final(self):
+        """Test specials are not marked as final when no other season is known."""
+        Item.objects.filter(
+            media_id="1668",
+            media_type=MediaTypes.SEASON.value,
+        ).update(season_number=0)
+
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "Season 0", count=1)
+        self.assertNotContains(response, "Final season")

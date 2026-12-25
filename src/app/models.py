@@ -546,6 +546,12 @@ class MediaManager(models.Manager):
             else:
                 paginated_list = sorted_list[:items_limit]
 
+            if (
+                media_type == MediaTypes.SEASON.value
+                and status == Status.IN_PROGRESS.value
+            ):
+                self._annotate_final_season(paginated_list)
+
             list_by_type[media_type] = {
                 "items": paginated_list,
                 "total": total_count,
@@ -581,6 +587,26 @@ class MediaManager(models.Manager):
             )
 
             media.next_event = future_events[0] if future_events else None
+
+    def _annotate_final_season(self, season_list):
+        """Annotate whether each season is the last known one of its show."""
+        last_seasons = {
+            (source, media_id): last_season
+            for source, media_id, last_season in Item.objects.filter(
+                media_type=MediaTypes.SEASON.value,
+                media_id__in={season.item.media_id for season in season_list},
+            )
+            .values_list("source", "media_id")
+            .annotate(Max("season_number"))
+        }
+
+        for season in season_list:
+            item = season.item
+            # Season 0 holds the specials
+            season.is_final_season = (
+                item.season_number > 0
+                and item.season_number == last_seasons[item.source, item.media_id]
+            )
 
     def _sort_home_media(self, media_list, sort_by):
         """Sort home media based on the selected sort criteria."""
