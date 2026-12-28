@@ -48,7 +48,7 @@ class JournalViewTests(TestCase):
         self.movie.score = 8
         self.movie.save()
 
-    def _add_episode(self, notes=""):
+    def _add_episode(self, notes="", score=None):
         """Add a watched episode without triggering provider lookups."""
         season_item = Item.objects.create(
             media_id="1668",
@@ -76,6 +76,7 @@ class JournalViewTests(TestCase):
             item=episode_item,
             related_season=season,
             end_date=datetime.datetime(2023, 6, 1, 0, 0, tzinfo=datetime.UTC),
+            score=score,
             notes=notes,
         )
         episode._history_user = self.user
@@ -202,6 +203,22 @@ class JournalViewTests(TestCase):
             ["Watched episode 1", "Added notes"],
         )
         self.assertEqual(episode_entries[0]["accent"], Status.COMPLETED.value)
+
+    def test_journal_episode_entry_with_score(self):
+        """An episode watched with a score also lists the score."""
+        self._add_episode(score=8.5)
+
+        response = self.client.get(reverse("journal"))
+
+        entry = next(
+            entry
+            for entry in response.context["entries"]
+            if entry["media_type"] == MediaTypes.EPISODE.value
+        )
+        self.assertEqual(
+            [change["description"] for change in entry["changes"]],
+            ["Watched episode 1", "Rated 8.5/10"],
+        )
 
     def test_journal_excludes_other_users(self):
         """The feed only contains the requesting user's activity."""

@@ -604,6 +604,16 @@
                                   {{ episode.score }}
                                 </span>
                               {% endif %}
+                              {% with scored_watch=episode.history|latest_scored %}
+                                {% if scored_watch.score|show_media_score:user %}
+                                  •
+                                  <span class="inline-flex items-center align-bottom text-white"
+                                        title="{% trans 'Score' %}">
+                                    {% include "app/icons/star.svg" with classes="w-4 h-4 text-yellow-400 mr-1 fill-current" %}
+                                    {{ scored_watch.formatted_score }}
+                                  </span>
+                                {% endif %}
+                              {% endwith %}
                             </p>
                           </div>
                           <div class="flex space-x-2">

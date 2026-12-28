@@ -10667,6 +10667,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        score:
+          type: number
+          format: double
+          nullable: true
         notes:
           type: string
     PatchedUpdateGameRequest:
@@ -11373,8 +11377,8 @@ components:
         provider. When using a media provider, all media data will be overwritten.
 
         Seasons from a provider also need the `season_number`. Tracking an episode
-        from a provider adds a watch of it, with its `end_date` and `notes`, and
-        tracks its season as in progress if it isn't tracked.
+        from a provider adds a watch of it, with its `end_date`, `score` and
+        `notes`, and tracks its season as in progress if it isn't tracked.
       properties:
         source:
           allOf:

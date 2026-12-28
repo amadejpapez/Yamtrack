@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -170,6 +171,46 @@ class CreateMedia(TestCase):
             item__episode_number=1,
         )
         self.assertEqual(episode.notes, "Great episode")
+
+    def test_create_episode_with_score(self):
+        """Test that the episode score is saved, and is optional."""
+        data = {
+            "media_id": "1668",
+            "season_number": 1,
+            "episode_number": 1,
+            "source": Sources.TMDB.value,
+        }
+        self.client.post(
+            reverse("episode_save"),
+            {**data, "end_date": "2023-06-01", "score": "8.5"},
+        )
+        self.client.post(
+            reverse("episode_save"),
+            {**data, "end_date": "2023-06-02", "score": ""},
+        )
+
+        scores = Episode.objects.filter(
+            item__media_id="1668",
+            related_season__user=self.user,
+            item__episode_number=1,
+        ).values_list("score", flat=True)
+        self.assertEqual(list(scores), [None, Decimal("8.5")])
+
+    def test_create_episode_with_invalid_score(self):
+        """Test that a score out of range is rejected."""
+        response = self.client.post(
+            reverse("episode_save"),
+            {
+                "media_id": "1668",
+                "season_number": 1,
+                "episode_number": 1,
+                "source": Sources.TMDB.value,
+                "end_date": "2023-06-01",
+                "score": "11",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Episode.objects.exists())
 
 
 class EditMedia(TestCase):

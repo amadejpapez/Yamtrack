@@ -346,13 +346,20 @@ def _episode_changes(record, info):
 
     A newly-watched episode is a completion of that episode (it receives an
     ``end_date``), so it is tagged ``end_date`` to earn the completed accent;
-    later edits are treated as progress. Notes added with the watch follow as
-    their own change, like they do for other media.
+    later edits are treated as progress. A score and notes added with the watch
+    follow as their own changes, like they do for other media.
     """
     episode_number = info["episode_number"]
     if record.history_type == "+":
         description = f"Watched episode {episode_number}"
         changes = [{"description": description, "field": "end_date"}]
+        if record.score:
+            changes.append(
+                {
+                    "description": format_description("score", None, record.score),
+                    "field": "score",
+                },
+            )
         if record.notes:
             changes.append(
                 {

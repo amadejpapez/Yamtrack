@@ -232,7 +232,7 @@ class MediaManager(models.Manager):
         """Return list of historical model names."""
         return [f"historical{media_type}" for media_type in MediaTypes.values]
 
-    def get_media_list(
+    def get_media_list(  # noqa: PLR0913
         self,
         user,
         media_type,
@@ -1047,7 +1047,35 @@ class UserMessage(models.Model):
         return self.level
 
 
-class Media(models.Model):
+class ScoredModel(models.Model):
+    """Abstract model for tracked media with a score."""
+
+    score = models.DecimalField(
+        null=True,
+        blank=True,
+        max_digits=3,
+        decimal_places=1,
+        validators=[
+            DecimalValidator(3, 1),
+            MinValueValidator(0),
+            MaxValueValidator(10),
+        ],
+    )
+
+    class Meta:
+        """Meta options for the model."""
+
+        abstract = True
+
+    @property
+    def formatted_score(self):
+        """Return as int if score is 10.0 or 0.0, otherwise show decimal."""
+        if self.score in (0, 10):
+            return int(self.score)
+        return self.score
+
+
+class Media(ScoredModel):
     """Abstract model for all media types."""
 
     history = HistoricalRecords(
@@ -1065,17 +1093,6 @@ class Media(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     item = models.ForeignKey(Item, on_delete=models.CASCADE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    score = models.DecimalField(
-        null=True,
-        blank=True,
-        max_digits=3,
-        decimal_places=1,
-        validators=[
-            DecimalValidator(3, 1),
-            MinValueValidator(0),
-            MaxValueValidator(10),
-        ],
-    )
     progress = models.PositiveIntegerField(default=0)
     progressed_at = MonitorField(monitor="progress")
     status = models.CharField(
@@ -1153,17 +1170,6 @@ class Media(models.Model):
                 self.progress = max_progress
 
         self.item.fetch_releases(delay=True)
-
-    @property
-    def formatted_score(self):
-        """Return as int if score is 10.0 or 0.0, otherwise show decimal."""
-        if self.score is not None:
-            max_score = 10
-            min_score = 0
-            if self.score in (max_score, min_score):
-                return int(self.score)
-            return self.score
-        return None
 
     @property
     def formatted_progress(self):
@@ -1850,7 +1856,7 @@ class Season(Media):
         else:
             logger.info("No more episodes to watch.")
 
-    def watch(self, episode_number, end_date, notes=""):
+    def watch(self, episode_number, end_date, *, score=None, notes=""):
         """Create or add a repeat to an episode of the season, and return it."""
         item = self.get_episode_item(episode_number)
 
@@ -1858,6 +1864,7 @@ class Season(Media):
             related_season=self,
             item=item,
             end_date=end_date,
+            score=score,
             notes=notes,
         )
         logger.info(
@@ -2027,7 +2034,7 @@ class Season(Media):
         return item
 
 
-class Episode(models.Model):
+class Episode(ScoredModel):
     """Model for episodes of a season."""
 
     history = HistoricalRecords(

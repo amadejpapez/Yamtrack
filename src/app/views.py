@@ -677,6 +677,7 @@ def episode_save(request):
         season_number,
         episode_number,
         end_date=form.cleaned_data["end_date"],
+        score=form.cleaned_data["score"],
         notes=form.cleaned_data["notes"],
     )
 

@@ -361,7 +361,11 @@ class MediaEpisodeTests(YamtrackApiTestCase):
                     season_item.season_number,
                     episode_item.episode_number,
                 ),
-                payload={"end_date": None, "notes": "updated episode notes"},
+                payload={
+                    "end_date": None,
+                    "score": 8.5,
+                    "notes": "updated episode notes",
+                },
                 headers=self.auth_headers,
             )
 
@@ -371,6 +375,7 @@ class MediaEpisodeTests(YamtrackApiTestCase):
         self.assertIn("consumptions", payload)
         self.assertIn("details", payload)
         self.assertIsNone(payload["consumptions"][0]["end_date"])
+        self.assertEqual(payload["consumptions"][0]["score"], 8.5)
         self.assertEqual(payload["consumptions"][0]["notes"], "updated episode notes")
 
     @patch("app.providers.services.get_media_metadata")

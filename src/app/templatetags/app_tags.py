@@ -612,6 +612,12 @@ def show_media_score(rating, user):
     return rating is not None and (not user.hide_zero_rating or rating > 0)
 
 
+@register.filter
+def latest_scored(watches):
+    """Return the most recent watch that has a score, from newest to oldest."""
+    return next((watch for watch in watches if watch.score is not None), None)
+
+
 @register.simple_tag
 def media_section_count(
     media,

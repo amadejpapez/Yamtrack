@@ -624,15 +624,18 @@ class MediaCoreTests(YamtrackApiTestCase):
                 "season_number": 1,
                 "episode_number": 2,
                 "end_date": "2025-01-02T20:00:00Z",
+                "score": 8.5,
                 "notes": "Rewatched",
             },
         )
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()["item"]["episode_number"], 2)
+        self.assertEqual(response.json()["score"], 8.5)
         self.assertEqual(watches.count(), watch_count + 1)
         watch = watches.order_by("-id").first()
         self.assertEqual(watch.end_date, datetime(2025, 1, 2, 20, tzinfo=UTC))
+        self.assertEqual(float(watch.score), 8.5)
         self.assertEqual(watch.notes, "Rewatched")
 
     @patch("app.providers.services.get_media_metadata")

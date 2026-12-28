@@ -432,7 +432,7 @@ class EpisodeForm(forms.ModelForm):
         """Bind form to model."""
 
         model = Episode
-        fields = ("end_date", "notes")
+        fields = ("end_date", "score", "notes")
         widgets = {
             "end_date": forms.DateInput(attrs={"type": "date"}),
         }

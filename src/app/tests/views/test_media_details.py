@@ -1,3 +1,4 @@
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.conf import settings
@@ -7,6 +8,7 @@ from django.urls import reverse
 
 from app import config
 from app.models import (
+    Episode,
     Item,
     MediaTypes,
     Movie,
@@ -256,6 +258,63 @@ class MediaDetailsViewTests(TestCase):
         # a single vote is not meaningful
         self.assertNotRegex(content, r"</svg>\s*9\.9\s*</span>")
         self.assertNotIn("inline-flex items-center blur", content)
+
+    @patch("app.providers.services.get_media_metadata")
+    @patch("app.providers.tmdb.process_episodes")
+    def test_season_details_shows_latest_episode_score(
+        self, mock_process_episodes, mock_get_metadata
+    ):
+        """The latest given score is shown, even after a rewatch without one."""
+        mock_get_metadata.return_value = {
+            "title": "Test TV Show",
+            "media_id": "1668",
+            "source": Sources.TMDB.value,
+            "media_type": MediaTypes.TV.value,
+            "image": "http://example.com/image.jpg",
+            "season/1": {
+                "title": "Season 1",
+                "media_id": "1668",
+                "media_type": MediaTypes.SEASON.value,
+                "source": Sources.TMDB.value,
+                "image": "http://example.com/season.jpg",
+                "episodes": [],
+            },
+        }
+
+        mock_process_episodes.return_value = [
+            {
+                "media_id": "1668",
+                "source": Sources.TMDB.value,
+                "media_type": MediaTypes.EPISODE.value,
+                "season_number": 1,
+                "episode_number": 1,
+                "title": "Episode 1",
+                "name": "Episode 1",
+                "air_date": "2023-01-01",
+                "history": [
+                    Episode(id=3),
+                    Episode(id=2, score=Decimal("8.5")),
+                    Episode(id=1, score=Decimal("6.5")),
+                ],
+            },
+        ]
+
+        response = self.client.get(
+            reverse(
+                "season_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_id": "1668",
+                    "title": "test-tv-show",
+                    "season_number": 1,
+                },
+            ),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode()
+        self.assertRegex(content, r"</svg>\s*8\.5\s*</span>")
+        self.assertNotRegex(content, r"</svg>\s*6\.5\s*</span>")
 
     @patch("app.providers.services.get_media_metadata")
     def test_untracked_season_card_shows_episode_count(self, mock_get_metadata):

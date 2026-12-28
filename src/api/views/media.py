@@ -387,6 +387,7 @@ class MediaTypeListView(drf_views.APIView):
             data["season_number"],
             data["episode_number"],
             end_date=form.cleaned_data["end_date"],
+            score=form.cleaned_data["score"],
             notes=form.cleaned_data["notes"],
         )
         return Response(MixedMediaSerializer(episode).data, status=HTTP.CREATED)

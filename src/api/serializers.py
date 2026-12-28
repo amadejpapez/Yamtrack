@@ -420,7 +420,6 @@ class HealthResponseSerializer(serializers.Serializer):
 class EpisodeHistory:
     """History entry of the watch of an episode."""
 
-    score = None
     progress = 1
     status = Status.COMPLETED.value
 
@@ -431,6 +430,7 @@ class EpisodeHistory:
         self.end_date = episode.end_date
         self.progressed_at = self.end_date
         self.start_date = None
+        self.score = episode.score
         self.notes = episode.notes
 
 
@@ -759,9 +759,6 @@ class MediaSerializer(serializers.Serializer):
 class EpisodeMedia:
     """Media-like wrapper of an episode, tracked or only in the provider metadata."""
 
-    score = None
-    notes = None
-
     def __init__(self, item, episode=None):
         """Wrap the episode item and its tracked episode, if any."""
         self.item = item
@@ -770,6 +767,7 @@ class EpisodeMedia:
         self.start_date = None
         self.end_date = getattr(episode, "end_date", None)
         self.progressed_at = self.end_date
+        self.score = getattr(episode, "score", None)
         self.notes = getattr(episode, "notes", None)
         tracked = episode is not None
         self.status = Status.COMPLETED.value if tracked else None
@@ -1290,11 +1288,13 @@ class UpdateComicSerializer(BaseUpdateMediaSerializer):
 
 
 # UpdateEpisodeSerializer is not a subclass of BaseUpdateMediaSerializer because only
-# the end_date field is modifiable. In the future Episodes should be treated as Media
+# the end_date, score and notes fields are modifiable. In the future Episodes should be
+# treated as Media
 class UpdateEpisodeSerializer(serializers.Serializer):
     """Serializer for updating episode media items."""
 
     end_date = UTCDateTimeField(required=False, allow_null=True)
+    score = serializers.FloatField(required=False, allow_null=True)
     notes = serializers.CharField(required=False, allow_blank=True)
 
 
@@ -1425,8 +1425,8 @@ class TrackMediaSerializer(serializers.Serializer):
     provider. When using a media provider, all media data will be overwritten.
 
     Seasons from a provider also need the `season_number`. Tracking an episode
-    from a provider adds a watch of it, with its `end_date` and `notes`, and
-    tracks its season as in progress if it isn't tracked.
+    from a provider adds a watch of it, with its `end_date`, `score` and
+    `notes`, and tracks its season as in progress if it isn't tracked.
     """
 
     source = MediaSourceCompleteChoiceField()
