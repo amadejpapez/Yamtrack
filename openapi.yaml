@@ -9641,6 +9641,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        score:
+          type: number
+          format: double
+          nullable: true
         notes:
           type: string
     CreateMediaConsumptionRequest:
@@ -9680,6 +9684,10 @@ components:
         end_date:
           type: string
           format: date-time
+          nullable: true
+        score:
+          type: number
+          format: double
           nullable: true
         notes:
           type: string
@@ -11015,6 +11023,7 @@ components:
       - progress
       - start_date
       - end_date
+      - random
       type: string
       description: |-
         * `score` - Rating
@@ -11022,6 +11031,7 @@ components:
         * `progress` - Progress
         * `start_date` - Start Date
         * `end_date` - End Date
+        * `random` - Random
     Preferences:
       type: object
       description: Serializer for the preferences that also change what the API returns.
